@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>災害用備蓄アプリ</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin: 20px;
+        }
+        h1, h2 {
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        /* --- 認証画面のスタイル --- */
+        #auth-container, #basic-info-container {
+            max-width: 400px;
+            margin-top: 5vh;
+        }
+        .auth-form-container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1em;
+        }
+        .submit-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .submit-btn:hover {
+            background-color: #2980b9;
+        }
+        .switch-form-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .switch-form-link a {
+            color: #3498db;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .switch-form-link a:hover {
+            text-decoration: underline;
+        }
+
+        /* --- アイコン選択のスタイル --- */
+        .icon-selection-container {
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+        }
+        .profile-icon-option {
+            font-size: 2.5em;
+            cursor: pointer;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            transition: all 0.2s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f0f0f0;
+        }
+        .profile-icon-option:hover {
+            transform: scale(1.1);
+        }
+        .profile-icon-option.selected {
+            border-color: #3498db;
+            background-color: #eaf5fb;
+            transform: scale(1.1);
+        }
+
+        /* --- アプリ画面のヘッダー --- */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background-color: #fff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .user-profile { 
+            display: flex; 
+            align-items: center; 
+            gap: 15px; 
+            cursor: pointer;
+        }
+        #user-icon-display {
+            font-size: 1.8em;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background-color: #eaf5fb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #3498db;
+        }
+        #user-email-display { font-weight: 500; color: #2c3e50; }
+        #logout-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.3s ease;
+        }
+        #logout-btn:hover { background-color: #c0392b; }
+
+        /* --- プロフィール編集モーダルのスタイル --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 400px;
+            position: relative;
+        }
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 2em;
+            color: #aaa;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .close-btn:hover { color: #333; }
+
+        /* --- 備蓄品リストとフォームのスタイル --- */
+        .form-container { background-color: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .form-row { display: flex; gap: 15px; }
+        .form-row .form-group { flex: 1; }
+        #stock-list { list-style-type: none; padding: 0; }
+        .stock-item { background-color: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 15px 20px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .item-header { display: flex; justify-content: space-between; align-items: center; font-size: 1.2em; font-weight: bold; color: #2c3e50; }
+        .item-details p { margin: 8px 0; color: #555; }
+        .item-details span { font-weight: 500; color: #000; }
+        #loading, #message { text-align: center; font-size: 1.2em; color: #777; }
+    </style>
+</head>
+<body>
+
+    <!-- 認証画面 (ログイン/登録) -->
+    <div id="auth-container" class="container">
+         <div class="auth-form-container">
+            <form id="login-form">
+                <h2>ログイン</h2>
+                <div class="form-group"><label for="login-email">メールアドレス</label><input type="email" id="login-email" required></div>
+                <div class="form-group"><label for="login-password">パスワード</label><input type="password" id="login-password" required></div>
+                <button type="submit" class="submit-btn">ログイン</button>
+                <p class="switch-form-link">アカウントをお持ちでないですか？ <a href="#" id="show-register">新規登録はこちら</a></p>
+            </form>
+            <form id="register-form" style="display: none;">
+                <h2>新規登録</h2>
+                <div class="form-group"><label for="register-email">メールアドレス</label><input type="email" id="register-email" required></div>
+                <div class="form-group"><label for="register-password">パスワード</label><input type="password" id="register-password" required></div>
+                <button type="submit" class="submit-btn">登録する</button>
+                <p class="switch-form-link">すでにアカウントをお持ちですか？ <a href="#" id="show-login">ログインはこちら</a></p>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 基本情報登録画面 (最初は非表示) -->
+    <div id="basic-info-container" class="container" style="display: none;">
+        <div class="auth-form-container">
+            <form id="basic-info-form">
+                <h2>基本情報の登録</h2>
+                <p style="text-align: center; margin-top: -10px; margin-bottom: 20px; color: #555;">今後の備蓄計画のためにご協力ください。</p>
+                <div class="form-group">
+                    <label>プロフィールアイコンを選択</label>
+                    <div class="icon-selection-container">
+                        <span class="profile-icon-option selected" data-icon="👤">👤</span>
+                        <span class="profile-icon-option" data-icon="🧑‍💻">🧑‍💻</span>
+                        <span class="profile-icon-option" data-icon="🎨">🎨</span>
+                        <span class="profile-icon-option" data-icon="🐶">🐶</span>
+                        <span class="profile-icon-option" data-icon="😺">😺</span>
+                    </div>
+                </div>
+                <div class="form-group"><label for="age">年齢</label><input type="number" id="age" min="0" required></div>
+                <div class="form-group"><label for="gender">性別</label><select id="gender" required><option value="">選択してください</option><option value="male">男性</option><option value="female">女性</option><option value="other">その他</option></select></div>
+                <div class="form-group"><label for="weight">体重 (kg)</label><input type="number" id="weight" min="0" step="0.1" required></div>
+                <button type="submit" class="submit-btn">登録してアプリを開始</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 備蓄品管理アプリ画面 (最初は非表示) -->
+    <div id="app-container" class="container" style="display: none;">
+        <header class="app-header">
+            <div class="user-profile" id="user-profile-header">
+                <div id="user-icon-display"></div>
+                <span id="user-email-display"></span>
+            </div>
+            <button id="logout-btn">ログアウト</button>
+        </header>
+        <h1>我が家の備蓄品</h1>
+        <div class="form-container">
+             <h2>新しい備蓄品を登録</h2>
+             <form id="new-item-form">
+                <div class="form-group"><label for="name">品名</label><input type="text" id="name" required></div>
+                <div class="form-row"><div class="form-group"><label for="quantity">数量</label><input type="number" id="quantity" required></div><div class="form-group"><label for="unit">単位</label><input type="text" id="unit" required></div></div>
+                <div class="form-row"><div class="form-group"><label for="category">カテゴリ</label><input type="text" id="category" required></div><div class="form-group"><label for="expiryDate">消費期限</label><input type="date" id="expiryDate"></div></div>
+                <div class="form-group"><label for="storageLocation">保管場所</label><input type="text" id="storageLocation"></div>
+                <div class="form-group"><label for="notes">メモ</label><textarea id="notes" rows="2"></textarea></div>
+                <button type="submit" class="submit-btn">登録する</button>
+             </form>
+        </div>
+        <h2>備蓄品リスト</h2>
+        <div id="loading">読み込み中...</div>
+        <div id="message"></div>
+        <ul id="stock-list"></ul>
+    </div>
+
+    <!-- プロフィール編集モーダル (最初は非表示) -->
+    <div id="profile-modal-overlay" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <span class="close-btn" id="close-modal-btn">&times;</span>
+            <form id="profile-edit-form">
+                <h2>プロフィール編集</h2>
+                <div class="form-group">
+                    <label>プロフィールアイコンを選択</label>
+                    <div class="icon-selection-container" id="profile-edit-icons">
+                        <span class="profile-icon-option" data-icon="👤">👤</span>
+                        <span class="profile-icon-option" data-icon="🧑‍💻">🧑‍💻</span>
+                        <span class="profile-icon-option" data-icon="🎨">🎨</span>
+                        <span class="profile-icon-option" data-icon="🐶">🐶</span>
+                        <span class="profile-icon-option" data-icon="😺">😺</span>
+                    </div>
+                </div>
+                <div class="form-group"><label for="edit-age">年齢</label><input type="number" id="edit-age" min="0" required></div>
+                <div class="form-group"><label for="edit-gender">性別</label><select id="edit-gender" required><option value="">選択してください</option><option value="male">男性</option><option value="female">女性</option><option value="other">その他</option></select></div>
+                <div class="form-group"><label for="edit-weight">体重 (kg)</label><input type="number" id="edit-weight" min="0" step="0.1" required></div>
+                <button type="submit" class="submit-btn">更新する</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // === 定数定義 ===
+        const API_BASE_URL = 'http://localhost:5001/api/v1/items';
+
+        // === 要素取得 ===
+        const authContainer = document.getElementById('auth-container');
+        const basicInfoContainer = document.getElementById('basic-info-container');
+        const appContainer = document.getElementById('app-container');
+        const profileModalOverlay = document.getElementById('profile-modal-overlay');
+        
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const basicInfoForm = document.getElementById('basic-info-form');
+        const profileEditForm = document.getElementById('profile-edit-form');
+        const newItemForm = document.getElementById('new-item-form');
+
+        const stockListElement = document.getElementById('stock-list');
+        const loadingElement = document.getElementById('loading');
+        const messageElement = document.getElementById('message');
+
+        const userProfileHeader = document.getElementById('user-profile-header');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+
+        let tempUserEmail = ''; // 新規登録中のメールアドレスを一時保存
+
+        // === イベントリスナー ===
+
+        // ログイン/新規登録フォームの切り替え
+        authContainer.addEventListener('click', function(e) {
+            if (e.target.id === 'show-register') {
+                e.preventDefault();
+                loginForm.style.display = 'none';
+                registerForm.style.display = 'block';
+            }
+            if (e.target.id === 'show-login') {
+                e.preventDefault();
+                loginForm.style.display = 'block';
+                registerForm.style.display = 'none';
+            }
+        });
+
+        // ログイン処理
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            console.log('ログイン試行:', email);
+            const user = { email: email, icon: '👤', age: 30, gender: 'other', weight: 60 }; // ダミーデータ
+            sessionStorage.setItem('currentUser', JSON.stringify(user));
+            showApp(user);
+        });
+
+        // 新規登録処理
+        registerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            tempUserEmail = document.getElementById('register-email').value;
+            console.log('新規登録試行:', tempUserEmail);
+            showBasicInfoForm();
+        });
+        
+        // アイコン選択ロジック (登録時)
+        document.querySelectorAll('#basic-info-form .profile-icon-option').forEach(icon => {
+            icon.addEventListener('click', () => {
+                document.querySelectorAll('#basic-info-form .profile-icon-option').forEach(opt => opt.classList.remove('selected'));
+                icon.classList.add('selected');
+            });
+        });
+
+        // 基本情報登録処理
+        basicInfoForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const selectedIcon = document.querySelector('#basic-info-container .profile-icon-option.selected').dataset.icon;
+            const user = {
+                email: tempUserEmail,
+                icon: selectedIcon,
+                age: document.getElementById('age').value,
+                gender: document.getElementById('gender').value,
+                weight: document.getElementById('weight').value,
+            };
+            console.log('基本情報登録:', user);
+            sessionStorage.setItem('currentUser', JSON.stringify(user));
+            showApp(user);
+        });
+
+        // プロフィール編集モーダルを開く
+        userProfileHeader.addEventListener('click', () => {
+            const user = JSON.parse(sessionStorage.getItem('currentUser'));
+            if (user) {
+                document.getElementById('edit-age').value = user.age;
+                document.getElementById('edit-gender').value = user.gender;
+                document.getElementById('edit-weight').value = user.weight;
+                document.querySelectorAll('#profile-edit-icons .profile-icon-option').forEach(icon => {
+                    icon.classList.toggle('selected', icon.dataset.icon === user.icon);
+                });
+                profileModalOverlay.style.display = 'flex';
+            }
+        });
+
+        // モーダル内のアイコン選択
+        document.querySelectorAll('#profile-edit-icons .profile-icon-option').forEach(icon => {
+            icon.addEventListener('click', () => {
+                document.querySelectorAll('#profile-edit-icons .profile-icon-option').forEach(opt => opt.classList.remove('selected'));
+                icon.classList.add('selected');
+            });
+        });
+
+        // モーダルを閉じる
+        closeModalBtn.addEventListener('click', () => profileModalOverlay.style.display = 'none');
+        profileModalOverlay.addEventListener('click', (e) => {
+            if (e.target === profileModalOverlay) profileModalOverlay.style.display = 'none';
+        });
+
+        // プロフィール更新処理
+        profileEditForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
+            const updatedUser = {
+                ...currentUser,
+                icon: document.querySelector('#profile-edit-icons .profile-icon-option.selected').dataset.icon,
+                age: document.getElementById('edit-age').value,
+                gender: document.getElementById('edit-gender').value,
+                weight: document.getElementById('edit-weight').value,
+            };
+            sessionStorage.setItem('currentUser', JSON.stringify(updatedUser));
+            console.log('プロフィール更新:', updatedUser);
+            document.getElementById('user-icon-display').textContent = updatedUser.icon;
+            profileModalOverlay.style.display = 'none';
+            alert('プロフィールを更新しました。');
+        });
+
+        // ログアウト処理
+        logoutBtn.addEventListener('click', () => {
+            sessionStorage.removeItem('currentUser');
+            appContainer.style.display = 'none';
+            authContainer.style.display = 'block';
+            loginForm.style.display = 'block';
+            registerForm.style.display = 'none';
+            loginForm.reset();
+            registerForm.reset();
+        });
+
+        // ページ読み込み時の処理
+        window.addEventListener('load', () => {
+            const user = JSON.parse(sessionStorage.getItem('currentUser'));
+            if (user) {
+                showApp(user);
+            } else {
+                authContainer.style.display = 'block';
+            }
+        });
+
+        // === 画面表示制御 ===
+        function showBasicInfoForm() {
+            authContainer.style.display = 'none';
+            basicInfoContainer.style.display = 'block';
+        }
+
+        function showApp(user) {
+            if (!user) return;
+            authContainer.style.display = 'none';
+            basicInfoContainer.style.display = 'none';
+            document.getElementById('user-icon-display').textContent = user.icon;
+            document.getElementById('user-email-display').textContent = user.email;
+            appContainer.style.display = 'block';
+            fetchAndDisplayItems();
+        }
+
+        // === 備蓄品管理ロジック ===
+        async function fetchAndDisplayItems() {
+            loadingElement.style.display = 'block';
+            messageElement.textContent = '';
+            stockListElement.innerHTML = '';
+            try {
+                const response = await fetch(API_BASE_URL);
+                if (!response.ok) throw new Error('Network response was not ok');
+                const items = await response.json();
+                loadingElement.style.display = 'none';
+                if (items.length === 0) {
+                    messageElement.textContent = '備蓄品はまだ登録されていません。';
+                } else {
+                    items.forEach(item => addItemToDOM(item));
+                }
+            } catch (error) {
+                console.error('データの取得に失敗しました:', error);
+                loadingElement.textContent = 'データの取得に失敗しました。サーバーが起動しているか確認してください。';
+            }
+        }
+
+        function addItemToDOM(item) {
+            const li = document.createElement('li');
+            li.className = 'stock-item';
+            const expiryDate = item.expiryDate ? new Date(item.expiryDate) : null;
+            const formattedDate = expiryDate ? `${expiryDate.getFullYear()}年${expiryDate.getMonth() + 1}月${expiryDate.getDate()}日` : 'なし';
+            li.innerHTML = `
+                <div class="item-header">
+                    <span>${item.name}</span>
+                    <span>${item.quantity} ${item.unit}</span>
+                </div>
+                <div class="item-details">
+                    <p>カテゴリ: <span>${item.category}</span></p>
+                    <p>保管場所: <span>${item.storageLocation || '未設定'}</span></p>
+                    <p>消費期限: <span>${formattedDate}</span></p>
+                    <p>メモ: <span>${item.notes || 'なし'}</span></p>
+                </div>`;
+            stockListElement.appendChild(li);
+        }
+
+        newItemForm.addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const newItem = {
+                name: document.getElementById('name').value,
+                quantity: parseInt(document.getElementById('quantity').value),
+                unit: document.getElementById('unit').value,
+                category: document.getElementById('category').value,
+                expiryDate: document.getElementById('expiryDate').value || null,
+                storageLocation: document.getElementById('storageLocation').value,
+                notes: document.getElementById('notes').value
+            };
+            try {
+                const response = await fetch(API_BASE_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newItem),
+                });
+                if (!response.ok) {
+                    throw new Error('登録に失敗しました。');
+                }
+                const savedItem = await response.json();
+                addItemToDOM(savedItem);
+                if (messageElement.textContent) messageElement.textContent = '';
+                newItemForm.reset();
+            } catch (error) {
+                console.error('登録エラー:', error);
+                alert('備蓄品の登録に失敗しました。');
+            }
+        });
+    </script>
+</body>
+</html>
+
